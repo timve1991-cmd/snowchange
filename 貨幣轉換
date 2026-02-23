@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>遊戲貨幣快速轉換器</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; padding: 20px; }
+        .card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 450px; }
+        h2 { text-align: center; color: #2c3e50; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #444; }
+        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        input:focus { border-color: #3498db; outline: none; background-color: #f8fbff; }
+        .divider { border-top: 1px solid #eee; margin: 20px 0; position: relative; }
+        .divider::after { content: "換算結果"; position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: white; padding: 0 10px; color: #999; font-size: 0.8em; }
+        .result-box { background-color: #e3f2fd; color: #1565c0; font-weight: bold; font-size: 1.1em; }
+        .footer { font-size: 0.8em; color: #999; text-align: center; margin-top: 20px; line-height: 1.5; }
+        .highlight-label { color: #e67e22; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>貨幣快速轉換器</h2>
+    
+    <div class="input-group">
+        <label>當前匯率 (1 雪花 = ? 楓幣)</label>
+        <input type="number" id="rate" value="1000000" oninput="calculate('rate')">
+    </div>
+
+    <div class="input-group">
+        <label class="highlight-label">🍁 輸入楓幣 (Meso)</label>
+        <input type="number" id="meso" placeholder="欲購買的楓幣量" oninput="calculate('meso')">
+    </div>
+
+    <div class="input-group">
+        <label class="highlight-label">❄️ 輸入雪花 (Snowflake)</label>
+        <input type="number" id="snow" placeholder="欲消耗的雪花數" oninput="calculate('snow')">
+    </div>
+
+    <div class="input-group">
+        <label class="highlight-label">💎 輸入 WC 幣</label>
+        <input type="number" id="wc" placeholder="欲購買的 WC 幣量" oninput="calculate('wc')">
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="input-group">
+        <label>對應台幣成本 (TWD)</label>
+        <input type="text" id="twdResult" class="result-box" readonly placeholder="自動計算台幣...">
+    </div>
+
+    <div class="footer">
+        換算公式：<br>
+        60 台幣 = 400 WC<br>
+        300 WC = 11 雪花
+    </div>
+</div>
+
+<script>
+    function calculate(source) {
+        const rate = parseFloat(document.getElementById('rate').value) || 0;
+        const mesoIn = document.getElementById('meso');
+        const snowIn = document.getElementById('snow');
+        const wcIn = document.getElementById('wc');
+        const twdOut = document.getElementById('twdResult');
+
+        if (rate <= 0) return;
+
+        let currentWc = 0;
+
+        // 邏輯流：
+        // meso -> snow -> wc
+        // snow -> meso & wc
+        // wc -> twd & snow -> meso
+
+        if (source === 'meso') {
+            const mesoVal = parseFloat(mesoIn.value) || 0;
+            const snowVal = mesoVal / rate;
+            snowIn.value = mesoVal ? snowVal.toFixed(2) : "";
+            currentWc = snowVal * (300 / 11);
+            wcIn.value = mesoVal ? currentWc.toFixed(1) : "";
+        } 
+        else if (source === 'snow' || source === 'rate') {
+            const snowVal = parseFloat(snowIn.value) || 0;
+            const mesoVal = snowVal * rate;
+            mesoIn.value = snowVal ? mesoVal.toFixed(0) : "";
+            currentWc = snowVal * (300 / 11);
+            wcIn.value = snowVal ? currentWc.toFixed(1) : "";
+        } 
+        else if (source === 'wc') {
+            currentWc = parseFloat(wcIn.value) || 0;
+            const snowVal = currentWc / (300 / 11);
+            const mesoVal = snowVal * rate;
+            snowIn.value = currentWc ? snowVal.toFixed(2) : "";
+            mesoIn.value = currentWc ? mesoVal.toFixed(0) : "";
+        }
+
+        // 最後統一產出台幣結果 (60/400 = 0.15)
+        if (currentWc > 0) {
+            const twdVal = currentWc * (60 / 400);
+            twdOut.value = "NT$ " + Math.ceil(twdVal).toLocaleString();
+        } else {
+            twdOut.value = "";
+        }
+    }
+</script>
+
+</body>
+</html>
